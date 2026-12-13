@@ -43,6 +43,21 @@ module "kubernetes_node" {
   ssh_public_key = var.ssh_public_key
 }
 
+module "mariadb" {
+  source = "../../modules/libvirt-vm"
+
+  hostname = "oblk-prod-mariadb"
+  node = {
+    ip_address = "192.168.100.201"
+    vcpu       = 2
+    memory_mib = 2048
+    disk_gib   = 40
+  }
+  base_volume_id = libvirt_volume.ubuntu_base.id
+  ssh_public_key = var.ssh_public_key
+  qemu_agent     = true
+}
+
 output "kubernetes_node_addresses" {
   value = { for hostname, node in local.kubernetes_nodes : hostname => node.ip_address }
 }

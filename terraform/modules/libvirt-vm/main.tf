@@ -30,11 +30,12 @@ resource "libvirt_cloudinit_disk" "seed" {
 }
 
 resource "libvirt_domain" "vm" {
-  name      = var.hostname
-  vcpu      = var.node.vcpu
-  memory    = var.node.memory_mib
-  autostart = true
-  cloudinit = libvirt_cloudinit_disk.seed.id
+  name       = var.hostname
+  vcpu       = var.node.vcpu
+  memory     = var.node.memory_mib
+  autostart  = true
+  cloudinit  = libvirt_cloudinit_disk.seed.id
+  qemu_agent = var.qemu_agent
 
   # Calico's amd64 images need x86-64-v2 features hidden by qemu64.
   cpu {
