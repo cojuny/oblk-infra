@@ -1,0 +1,31 @@
+---
+- name: Ensure guest tools and HTTPS trust roots are installed
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - qemu-guest-agent
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start the QEMU guest agent
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+
+- name: Check if network time synchronization is enabled
+  ansible.builtin.command: timedatectl show --property=NTP --value
+  register: baseline_ntp
+  changed_when: false
+
+- name: Enable network time synchronization
+  ansible.builtin.command: timedatectl set-ntp true
+  when: baseline_ntp.stdout != 'yes'
+
+- name: Wait for the guest clock to synchronize
+  ansible.builtin.command: timedatectl show --property=NTPSynchronized --value
+  register: baseline_clock
+  until: baseline_clock.stdout == 'yes'
+  retries: 24
+  delay: 5
+  changed_when: false
