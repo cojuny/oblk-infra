@@ -1,0 +1,20 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: "{{ ansible_host }}"
+  bindPort: {{ kubernetes_api_port }}
+nodeRegistration:
+  name: "{{ inventory_hostname }}"
+  criSocket: "{{ kubernetes_cri_socket }}"
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+clusterName: oblk
+kubernetesVersion: "v{{ kubernetes_version }}"
+controlPlaneEndpoint: "{{ ansible_host }}:{{ kubernetes_api_port }}"
+apiServer:
+  certSANs:
+    - "{{ kubernetes_api_dns_name }}"
+networking:
+  podSubnet: "{{ kubernetes_pod_cidr }}"
+  serviceSubnet: "{{ kubernetes_service_cidr }}"

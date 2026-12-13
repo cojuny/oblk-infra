@@ -1,0 +1,11 @@
+kubernetes_version: "1.36.8"
+kubernetes_package_version: "{{ kubernetes_version }}-1.1"
+kubernetes_minor_version: "{{ kubernetes_version.split('.')[:2] | join('.') }}"
+kubernetes_pod_cidr: 10.244.0.0/16
+kubernetes_service_cidr: 10.96.0.0/12
+kubernetes_api_dns_name: k8s.lab.internal
+kubernetes_api_port: 6443
+kubernetes_control_plane_host: "{{ groups['kubernetes_control_plane'] | first }}"
+kubernetes_cri_socket: unix:///run/containerd/containerd.sock
+kubernetes_admin_kubeconfig: /etc/kubernetes/admin.conf
+calico_version: "3.33.0"

@@ -1,0 +1,35 @@
+---
+- name: Check if the worker already joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubernetes_worker_config
+
+- name: Join a new worker
+  when: not kubernetes_worker_config.stat.exists
+  no_log: true
+  block:
+    - name: Create a short-lived kubeadm join command
+      ansible.builtin.command: kubeadm token create --ttl 15m --print-join-command
+      delegate_to: "{{ kubernetes_control_plane_host }}"
+      register: kubernetes_worker_join
+
+    - name: Join the worker to the control plane
+      ansible.builtin.command:
+        argv: "{{ kubernetes_worker_join.stdout.split() + ['--node-name', inventory_hostname, '--cri-socket', kubernetes_cri_socket] }}"
+
+- name: Label the worker for preferred workload placement
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ kubernetes_admin_kubeconfig }}"
+      - label
+      - node
+      - "{{ inventory_hostname }}"
+      - "oblk.io/workload={{ oblk_workload }}"
+      - --overwrite
+  delegate_to: "{{ kubernetes_control_plane_host }}"
+  register: kubernetes_worker_label
+  until: kubernetes_worker_label.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: "'not labeled' not in kubernetes_worker_label.stdout"

@@ -1,0 +1,67 @@
+---
+- name: Prepare Kubernetes nodes
+  hosts: kubernetes
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+      become: false
+
+    - name: Wait for cloud-init to release the package manager
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+  roles:
+    - kubernetes_common
+
+- name: Initialize the control plane and install the pod network
+  hosts: kubernetes_control_plane
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  roles:
+    - kubernetes_control_plane
+
+- name: Join Kubernetes workers
+  hosts: kubernetes_workers
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  roles:
+    - kubernetes_worker
+
+- name: Verify the cluster
+  hosts: kubernetes_control_plane
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Wait for each inventory node to become Ready
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - "--kubeconfig={{ kubernetes_admin_kubeconfig }}"
+          - wait
+          - --for=condition=Ready
+          - --timeout=300s
+          - "node/{{ item }}"
+      loop: "{{ groups['kubernetes'] }}"
+      changed_when: false
+
+    - name: Check platform rollouts
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - "--kubeconfig={{ kubernetes_admin_kubeconfig }}"
+          - -n
+          - kube-system
+          - rollout
+          - status
+          - "{{ item }}"
+          - --timeout=300s
+      loop:
+        - daemonset/calico-node
+        - deployment/calico-kube-controllers
+        - deployment/coredns
+      changed_when: false
